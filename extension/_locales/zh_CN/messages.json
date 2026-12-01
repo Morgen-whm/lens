@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Lens"
+  },
+  "extShort": {
+    "message": "Lens"
+  },
+  "extDesc": {
+    "message": "悬停网页图片或视频，一键反推提示词和分镜，再用最新模型生成新图，或把风格套用到自己的产品上。"
+  },
+  "actionTitle": {
+    "message": "Lens · 反推 · 生图 · 生视频"
+  }
+}

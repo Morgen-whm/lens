@@ -1,0 +1,12 @@
+# 私钥：用来固定插件 ID，绝对不要提交
+*.pem
+keys/
+# 打包产物
+*.zip
+dist/
+# 测试临时文件
+tests/*.png
+tests/*.log
+tests/out*.txt
+__pycache__/
+.DS_Store

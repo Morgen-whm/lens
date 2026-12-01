@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extShort__",
+  "version": "3.0.0",
+  "description": "__MSG_extDesc__",
+  "default_locale": "en",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkSPxE2TZwyLVXJDu6OboFpij5bQdTw6jsHuqpoqJa0NJMAYwjNveUEW+BJZs7w35UqMTC820vqJE8JjE0v22CL80OzvxC+zeTHzg1+dY1tWnV7OsJhksfQvo6nZORrVW1qHYE+ZlgByz6ZFSFhL2qfjUtnEiIKU9Gwqox5O5qlV/gu06Y3YPbGHwE7R4dZmICKwwgWCJAWxwLGqQeYCgcD5748JrVYeertFq595rz8vaFG5R9YXJBBEUL9FbHJNc/EB7QYWciYCz8qsxjt2hTMfNQo8yXg+MapsdRd/jglv0zX10EICkIaQt7WaW+W9a/O5WZ2L3MeqXt/ZUIe6XtwIDAQAB",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "__MSG_actionTitle__",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "sidePanel",
+    "contextMenus",
+    "downloads"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

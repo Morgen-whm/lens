@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Lens"
+  },
+  "extShort": {
+    "message": "Lens"
+  },
+  "extDesc": {
+    "message": "Turn any image or video on the web into a reusable prompt, then generate new images or apply the style to your own product."
+  },
+  "actionTitle": {
+    "message": "Lens · Reverse · Image · Video"
+  }
+}

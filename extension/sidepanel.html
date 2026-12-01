@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lens</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="icons/icon32.png" alt=""><span class="brand-name">Lens</span><span class="brand-badge">反推 · 生图 · 生视频</span></div>
+    <nav class="tabs">
+      <button data-tab="create" class="active">创作</button>
+      <button data-tab="video">视频</button>
+      <button data-tab="inspire">灵感</button>
+      <button data-tab="assets">素材</button>
+      <button data-tab="history">记录</button>
+      <button data-tab="settings">设置</button>
+    </nav>
+  </header>
+
+  <div id="keyWarning" class="banner hidden">
+    还没有填写任何 API Key，<a href="#" data-goto="settings">去设置</a>
+  </div>
+
+  <!-- ================= 创作 ================= -->
+  <main id="tab-create" class="tab active">
+    <section class="card">
+      <div class="card-title">
+        <span>参考图</span>
+        <label class="link-btn">本地上传<input type="file" id="uploadRef" accept="image/*" hidden></label>
+      </div>
+      <div id="refEmpty" class="drop">
+        <div class="drop-icon">✦</div>
+        <p>在任意网页把鼠标停在图片上，点<b>「反推」</b></p>
+        <p class="muted">也可以右键图片，或把图片拖到这里 / 直接 Ctrl+V 粘贴</p>
+      </div>
+      <div id="refBox" class="ref hidden">
+        <div class="ref-img-wrap"><img id="refImg" alt=""><div id="refLoading" class="overlay hidden"><span class="spinner"></span> 读取图片中…</div></div>
+        <div id="refError" class="error hidden"></div>
+        <a id="refSource" class="source" target="_blank"></a>
+        <div id="palette" class="palette"></div>
+        <div class="palette-actions"><button id="btnSavePalette" class="link-btn">☆ 收藏这组色卡</button></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>反推提示词</span></div>
+      <div class="row">
+        <select id="reverseModel" title="反推模型"></select>
+        <select id="detail" title="精度">
+          <option value="detailed">高精度</option>
+          <option value="concise">标准</option>
+        </select>
+        <button id="btnReverse" class="primary">反推</button>
+      </div>
+      <div id="reverseError" class="error hidden"></div>
+      <div id="reverseResult" class="hidden">
+        <div id="dims" class="dims"></div>
+        <div class="seg zh-only" id="promptLangSeg">
+          <button data-lang="en">英文提示词</button>
+          <button data-lang="zh">中文提示词</button>
+        </div>
+        <div class="prompt-view">
+          <p id="fullPrompt" data-raw></p>
+          <button class="copy" id="copyFull">复制</button>
+        </div>
+        <div class="task-actions" style="margin-top:6px">
+          <button class="link-btn" id="btnSaveRevPrompt">☆ 收藏提示词</button>
+          <button class="link-btn" id="btnRevToBatch">＋ 加入批量清单</button>
+        </div>
+
+        <details class="variants" id="variantsBox">
+          <summary><b>提示词变体</b> <span class="muted small">从这条提示词派生出新方向</span></summary>
+          <div id="varDirs" class="chips"></div>
+          <input id="varExtra" class="search" placeholder="补充要求（可选），如：主体换成保温杯 / 用于小红书封面">
+          <div class="row">
+            <span class="muted small">每个方向</span>
+            <select id="varPer" style="flex:none;width:64px"><option>1</option><option>2</option><option>3</option></select>
+            <span class="muted small">条</span>
+            <button id="btnVariants" class="primary" style="margin-left:auto">生成变体</button>
+          </div>
+          <div id="varError" class="error hidden"></div>
+          <div id="varList" class="var-list"></div>
+          <button id="btnVarAll" class="ghost block-ghost hidden">全部加入批量清单</button>
+        </details>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>生成</span></div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="remake" class="active">复刻这张图</button>
+        <button data-mode="product">套用到我的产品</button>
+      </div>
+
+      <div id="remakeOpts" class="opts">
+        <label class="check"><input type="checkbox" id="remakeUseRef"> 把参考图一起发给模型（更像原图）</label>
+      </div>
+      <div id="productOpts" class="opts hidden">
+        <div class="row">
+          <select id="productSelect"></select>
+          <a href="#" class="link-btn" data-goto="assets" data-aseg="products">管理产品</a>
+        </div>
+        <label class="check"><input type="checkbox" id="productUseStyleRef" checked> 附带参考图作为风格参考</label>
+      </div>
+
+      <div class="enhance">
+        <label class="check"><input type="checkbox" id="usePalette"> <b>参考色卡</b><span class="muted small">沿用色彩秩序和光色氛围，不改主体和构图</span></label>
+        <div id="paletteOpts" class="sub hidden">
+          <select id="paletteSelect"></select>
+          <div id="palettePreview" class="strip"></div>
+        </div>
+
+        <label class="check"><input type="checkbox" id="usePose"> <b>姿势参考</b><span class="muted small">只约束动作、位置和受力，不学长相和画风</span></label>
+        <div id="poseOpts" class="sub hidden">
+          <div id="poseEmpty" class="pose-empty">
+            还没有姿势图：<label class="link-btn">本地上传<input type="file" id="poseUpload" accept="image/*" hidden></label>
+            · <button class="link-btn" id="btnPoseFromRef">用当前参考图</button>
+            <div class="muted small">也可以在网页图片上右键「设为姿势参考图」</div>
+          </div>
+          <div id="poseBox" class="pose-box hidden">
+            <img id="poseImg" alt="">
+            <div class="pose-info">
+              <div id="poseStatus" class="small"></div>
+              <p id="poseDesc" class="pose-desc"></p>
+              <div class="task-actions">
+                <label class="link-btn">换一张<input type="file" id="poseUpload2" accept="image/*" hidden></label>
+                <button class="link-btn" id="btnPoseFromRef2">用当前参考图</button>
+                <button class="link-btn" id="btnPoseParse">重新解析</button>
+              </div>
+            </div>
+          </div>
+          <label class="field" style="margin:8px 0 0">发送姿势图给生图模型
+            <select id="poseSendMode">
+              <option value="line">转成线稿再发（推荐，不容易串风格）</option>
+              <option value="raw">发原图（姿势更准，可能带入原图风格）</option>
+              <option value="none">不发图，只用文字描述</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="prompt-edit">
+        <div class="label-row">
+          <span>最终提示词（可直接修改）</span>
+          <button id="btnRefill" class="link-btn">按反推结果重新填写</button>
+        </div>
+        <textarea id="genPrompt" rows="7" placeholder="反推完成后会自动填写，也可以直接输入"></textarea>
+        <div class="task-actions">
+          <button class="link-btn" id="btnSaveEditorPrompt">☆ 收藏提示词</button>
+          <button class="link-btn" id="btnEditorToBatch">＋ 加入批量清单</button>
+        </div>
+      </div>
+
+      <label class="model-row">模型<select id="genModel"></select></label>
+      <div class="grid4">
+        <label>比例<select id="ratio"></select></label>
+        <label>清晰度<select id="resolution"></select></label>
+        <label>质量<select id="quality"></select></label>
+        <label>数量<select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      </div>
+      <div id="refInfo" class="muted small"></div>
+      <div id="genError" class="error hidden"></div>
+      <button id="btnGenerate" class="primary block">生成</button>
+    </section>
+
+    <section class="card" id="batchCard">
+      <div class="card-title">
+        <span>批量清单 <span id="batchCount" class="muted small"></span></span>
+        <button id="btnBatchClear" class="link-btn" style="color:var(--danger)">清空</button>
+      </div>
+      <p class="muted small">每条提示词都按上面「生成」区域的设置出图（模型、比例、清晰度、质量、数量、参考图、色卡、姿势）。在「套用到我的产品」模式下，变体和抽卡写出的场景提示词会自动套到你的产品上。</p>
+      <div id="batchList" class="batch-list"></div>
+      <div id="batchInfo" class="muted small"></div>
+      <div id="batchError" class="error hidden"></div>
+      <button id="btnBatchGo" class="primary block">全部生成</button>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>最近结果</span><a href="#" class="link-btn" data-goto="history" data-hist="gen">全部生图记录</a></div>
+      <div id="recent" class="grid2"></div>
+    </section>
+  </main>
+
+  <!-- ================= 视频 ================= -->
+  <main id="tab-video" class="tab">
+    <section class="card">
+      <div class="card-title">
+        <span>视频</span>
+        <label class="link-btn">本地上传<input type="file" id="vidFile" accept="video/mp4,video/quicktime,video/webm" hidden></label>
+      </div>
+      <div id="vidEmpty" class="drop">
+        <div class="drop-icon">🎬</div>
+        <p>在任意网页把鼠标停在视频上，点<b>「反推视频」</b></p>
+        <p class="muted">也可以上传本地视频（mp4 / mov / webm，50MB 以内），或者把视频拖到这里。上传的视频能连声音和口播一起分析。</p>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="vidUrl" placeholder="或粘贴视频直链（.mp4 / .mov / .webm）">
+        <button id="btnVidUrl" class="ghost">读取</button>
+      </div>
+      <div id="vidBox" class="hidden" style="margin-top:10px">
+        <div id="vidStatus" class="small"></div>
+        <a id="vidSource" class="source" target="_blank"></a>
+        <div id="vidMeta" class="muted small"></div>
+        <div id="vidFrames" class="frames"></div>
+        <p class="muted small" style="margin:4px 0 0">点关键帧可以放大，或者把这一帧拿去做图片反推。</p>
+      </div>
+      <div id="vidError" class="error hidden"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>视频反推</span></div>
+      <div class="row">
+        <select id="videoModel" title="视频反推模型（Gemini 系列）"></select>
+        <select id="videoDetail" title="精度" style="flex:none;width:84px">
+          <option value="detailed">高精度</option>
+          <option value="concise">标准</option>
+        </select>
+        <button id="btnVidReverse" class="primary">反推</button>
+      </div>
+      <div id="vidRevError" class="error hidden"></div>
+      <div id="vidResult" class="hidden">
+        <div id="vidSummary" class="vid-summary"></div>
+        <div id="vidDims" class="dims"></div>
+
+        <div class="sub-title">分镜表 <span id="vidShotCount" class="muted small"></span><button id="btnCopyShots" class="link-btn" style="margin-left:auto">复制全部分镜</button></div>
+        <div id="vidShots" class="shots"></div>
+
+        <div class="sub-title">整体视频提示词</div>
+        <div class="seg zh-only" id="vidLangSeg">
+          <button data-lang="en">英文</button>
+          <button data-lang="zh">中文</button>
+        </div>
+        <div class="prompt-view">
+          <p id="vidPrompt"></p>
+          <button class="copy" id="copyVidPrompt">复制</button>
+        </div>
+        <p class="muted small">整体提示词浓缩成 15 秒以内、一次生成的版本，适合 Seedance 2.5、Kling V4 这类模型；也可以用每个镜头的提示词分别生成后再剪辑。</p>
+        <div class="task-actions"><button class="link-btn" id="btnSaveVidPrompt">☆ 收藏提示词</button></div>
+
+        <div id="vidScriptBox" class="hidden">
+          <div class="sub-title">口播 / 台词文案</div>
+          <div class="prompt-view"><p id="vidScript"></p><button class="copy" id="copyVidScript">复制</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= 灵感 ================= -->
+  <main id="tab-inspire" class="tab">
+    <section class="card">
+      <div class="card-title"><span>灵感抽卡台</span><button id="btnDeckAll" class="primary">全部重抽</button></div>
+      <p class="muted small">从关键词库里随机抽词，点 🔒 锁定喜欢的，其余重抽。关键词来自网页上的「划词收藏」和反推结果里的「＋词」。</p>
+      <label class="check"><input type="checkbox" id="deckSeeds" checked> 关键词库里的词不够时，用内置词补充</label>
+      <div id="deck" class="deck"></div>
+      <input id="deckExtra" class="search" placeholder="补充要求（可选），如：主体换成我的产品 / 竖版海报">
+      <div class="row">
+        <button id="btnDeckTemplate" class="ghost">直接拼成提示词（免费）</button>
+        <button id="btnDeckAI" class="primary" style="margin-left:auto">AI 写成完整提示词</button>
+      </div>
+      <div id="deckError" class="error hidden"></div>
+      <div id="deckResult" class="hidden" style="margin-top:10px">
+        <div class="prompt-view"><b id="deckTitle" class="small"></b><p id="deckPrompt"></p></div>
+        <div class="task-actions" style="margin-top:6px">
+          <button class="link-btn" data-deck="editor">放进编辑框</button>
+          <button class="link-btn" data-deck="batch">＋ 加入批量清单</button>
+          <button class="link-btn" data-deck="save">☆ 收藏</button>
+          <button class="link-btn" data-deck="copy">复制</button>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-title"><span>连抽多组</span></div>
+      <p class="muted small">保留锁定的词，其余维度每组重新抽，AI 一次写好全部提示词，直接加入批量清单。</p>
+      <div class="row">
+        <select id="deckMulti" style="flex:none;width:72px"><option>3</option><option selected>5</option><option>10</option></select>
+        <span class="muted small">组</span>
+        <button id="btnDeckMulti" class="primary" style="margin-left:auto">连抽并加入批量</button>
+      </div>
+      <div id="deckMultiError" class="error hidden"></div>
+    </section>
+  </main>
+
+  <!-- ================= 素材 ================= -->
+  <main id="tab-assets" class="tab">
+    <div class="seg" id="assetSeg">
+      <button data-a="products" class="active">产品</button>
+      <button data-a="keywords">关键词</button>
+      <button data-a="prompts">提示词</button>
+      <button data-a="works">作品</button>
+      <button data-a="palettes">色卡</button>
+    </div>
+
+    <div id="aProducts">
+    <section class="card">
+      <div class="card-title"><span id="productFormTitle">添加产品</span></div>
+      <label class="field">产品名称<input id="pName" placeholder="如：白色陶瓷马克杯"></label>
+      <label class="field">产品描述（可选，越具体越不容易变形）<textarea id="pDesc" rows="3" placeholder="如：哑光白色陶瓷杯身，原木色把手，杯身正面有黑色小 logo"></textarea></label>
+      <div class="field">产品参考图（建议 1–4 张：正面、侧面、细节）
+        <div id="pImages" class="thumbs"></div>
+        <label class="ghost">+ 添加图片<input type="file" id="pFiles" accept="image/*" multiple hidden></label>
+      </div>
+      <div class="row">
+        <button id="btnSaveProduct" class="primary">保存产品</button>
+        <button id="btnCancelProduct" class="ghost hidden">取消编辑</button>
+      </div>
+      <div id="productError" class="error hidden"></div>
+    </section>
+    <section class="card">
+      <div class="card-title"><span>我的产品</span></div>
+      <div id="productList" class="product-list"></div>
+    </section>
+      </div>
+
+    <div id="aKeywords" class="hidden">
+      <section class="card">
+        <div class="card-title">
+          <span>关键词库 <span id="kwCount" class="muted small"></span></span>
+          <button id="btnKwClassify" class="link-btn">AI 整理未分类</button>
+        </div>
+        <div class="row"><input id="kwNew" placeholder="手动添加关键词，回车保存"><button id="btnKwAdd" class="primary">添加</button></div>
+        <div id="kwFilter" class="chips" style="margin-top:8px"></div>
+        <input id="kwSearch" class="search" placeholder="搜索关键词">
+        <div id="kwList" class="kw-list"></div>
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="sSelCapture"> 在网页上选中文字时，显示「＋ 收藏关键词」按钮</label>
+        <p class="muted small">关闭按钮后，仍然可以右键选中的文字 →「收藏为关键词」。</p>
+      </section>
+    </div>
+
+    <div id="aPrompts" class="hidden">
+      <section class="card">
+        <div class="card-title"><span>提示词库 <span id="prCount" class="muted small"></span></span></div>
+        <input id="prSearch" class="search" placeholder="搜索提示词">
+        <div id="prList" class="pr-list"></div>
+      </section>
+    </div>
+
+    <div id="aWorks" class="hidden">
+      <section class="card">
+        <div class="card-title"><span>作品收藏 <span id="wkCount" class="muted small"></span></span></div>
+        <p class="muted small">在生成结果上点「☆ 收藏作品」，图片会单独存一份，线上链接过期后也还能看。</p>
+        <div id="wkList" class="grid2"></div>
+      </section>
+    </div>
+
+    <div id="aPalettes" class="hidden">
+      <section class="card">
+        <div class="card-title"><span>色卡册 <span id="palCount" class="muted small"></span></span></div>
+        <p class="muted small">在创作页参考图下方点「收藏这组色卡」就会存到这里。点「用于生成」，可以把这组色卡套用到任何提示词或产品上。</p>
+        <div id="paletteList" class="pal-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= 历史 ================= -->
+  <main id="tab-history" class="tab">
+    <div class="seg" id="histSeg">
+      <button data-h="reverse" class="active">图片反推</button>
+      <button data-h="video">视频反推</button>
+      <button data-h="gen">生图记录</button>
+    </div>
+
+    <section id="histReverse" class="card">
+      <div class="card-title">
+        <span>反推记录 <span id="revCount" class="muted small"></span></span>
+        <button id="btnClearRev" class="link-btn" style="color:var(--danger)">清空</button>
+      </div>
+      <input id="revSearch" class="search" placeholder="搜索提示词、风格、来源网站…">
+      <div id="revList" class="rev-list"></div>
+      <button id="btnRevMore" class="ghost block-ghost hidden">加载更多</button>
+    </section>
+
+    <section id="histVideo" class="card hidden">
+      <div class="card-title"><span>视频反推记录 <span id="vrevCount" class="muted small"></span></span></div>
+      <input id="vrevSearch" class="search" placeholder="搜索视频类型、提示词、来源网站…">
+      <div id="vrevList" class="rev-list"></div>
+    </section>
+
+    <section id="histGen" class="card hidden">
+      <div class="card-title">
+        <span>生图记录</span>
+        <button id="btnClearFailed" class="link-btn">清除失败记录</button>
+      </div>
+      <p class="muted small">生成的图片会自动保存到「下载」文件夹里的子文件夹。线上链接 1–3 天后失效，本地文件不受影响。</p>
+      <div id="history" class="results"></div>
+    </section>
+  </main>
+
+  <!-- ================= 设置 ================= -->
+  <main id="tab-settings" class="tab">
+    <section class="card">
+      <div class="card-title"><span>Language · 界面语言</span></div>
+      <div class="seg" id="uiLangSeg" data-raw>
+        <button data-ui="en">English</button>
+        <button data-ui="zh">中文</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-title"><span>API Keys</span><button id="btnShowKey" class="link-btn">显示</button></div>
+      <p class="muted small">至少填一个。Key 只保存在你这台电脑的浏览器里，请求直接从浏览器发给对应的服务商，不经过任何中间服务器。</p>
+      <label class="field">APIMart（一个 Key 调用全部模型，包括 Seedream、Kling 等）
+        <input id="sKey" type="password" placeholder="sk-...">
+      </label>
+      <p class="muted small">在 <a href="https://apimart.ai/keys" target="_blank">apimart.ai/keys</a> 创建</p>
+      <label class="field">Google 官方（Gemini 反推、视频反推、Nano Banana 生图）
+        <input id="sGoogleKey" type="password" placeholder="AIza...">
+      </label>
+      <p class="muted small">在 <a href="https://aistudio.google.com/apikey" target="_blank">Google AI Studio</a> 创建。可以直接分析公开的 YouTube 视频。</p>
+      <label class="field">OpenAI 官方（GPT 反推、GPT-Image 生图）
+        <input id="sOpenaiKey" type="password" placeholder="sk-...">
+      </label>
+      <p class="muted small">在 <a href="https://platform.openai.com/api-keys" target="_blank">OpenAI Platform</a> 创建</p>
+      <details class="adv"><summary>APIMart 接口地址（高级）</summary>
+        <label class="field"><input id="sBase" placeholder="https://api.apimart.ai"></label>
+      </details>
+    </section>
+    <section class="card">
+      <div class="card-title"><span>保存与习惯</span></div>
+      <label class="field">保存文件夹（在「下载」目录下）<input id="sFolder"></label>
+      <label class="check"><input type="checkbox" id="sAutoSave"> 生成完成后自动保存到本地</label>
+      <label class="check"><input type="checkbox" id="sTxt"> 同时保存一份提示词 .txt</label>
+      <label class="field zh-only">默认使用的提示词语言
+        <select id="sLang"><option value="en">英文（细节更稳）</option><option value="zh">中文</option></select>
+      </label>
+      <p class="muted small">提示：Chrome 设置里如果开了「下载前询问每个文件的保存位置」，每张图都会弹窗，建议关掉。</p>
+    </section>
+    <section class="card">
+      <div class="card-title"><span>模型</span><button id="btnResetModels" class="link-btn">恢复默认列表</button></div>
+      <label class="field">文本模型（写变体、关键词分类、抽卡组合）<select id="sTextModel"></select></label>
+      <button id="btnSyncModels" class="primary block" style="margin-top:0">从 APIMart 同步最新模型</button>
+      <p class="muted small">会列出你的账号现在能用的看图模型（用于反推）和生图模型，点「添加」就能出现在下拉框里。</p>
+      <div id="syncError" class="error hidden"></div>
+      <div id="syncResult" class="hidden">
+        <div class="sync-head">反推可用（支持看图）<input id="syncFilterV" placeholder="搜索"></div>
+        <div id="syncVision" class="sync-list"></div>
+        <div class="sync-head">生图可用<input id="syncFilterI" placeholder="搜索"></div>
+        <div id="syncImage" class="sync-list"></div>
+      </div>
+      <details class="adv">
+        <summary>手动编辑模型列表（高级）</summary>
+        <p class="muted small">JSON 格式。生图模型字段：ratios 比例、resolutions 清晰度（空数组表示不传）、maxRefs 参考图上限、refsAsUrl 是否需要先上传参考图。</p>
+      <label class="field">反推模型<textarea id="sReverseModels" rows="6" class="mono"></textarea></label>
+      <label class="field">生图模型<textarea id="sGenModels" rows="10" class="mono"></textarea></label>
+      </details>
+    </section>
+    <div id="settingsMsg" class="muted small"></div>
+    <button id="btnSaveSettings" class="primary block">保存设置</button>
+
+    <section class="card" style="margin-top:14px">
+      <div class="card-title"><span>备份与迁移</span></div>
+      <p class="muted small">把全部数据导出成一个文件：设置和 API Key、产品、关键词、提示词、色卡、图片和视频反推记录、生图记录、收藏的作品。换电脑、换插件文件夹或者重装之后，导入就能恢复。</p>
+      <p class="muted small">⚠️ 备份文件里有你的 API Key，不要发给别人。</p>
+      <div class="row">
+        <button id="btnExport" class="primary">导出全部数据</button>
+        <label class="ghost" style="text-align:center;flex:1">导入备份<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+      </div>
+      <div id="backupMsg" class="muted small" style="margin-top:6px"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
